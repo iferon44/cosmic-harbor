@@ -1,0 +1,57 @@
+# cosmic-harbor
+
+Свой образ Fedora COSMIC Atomic: официальный `quay.io/fedora-ostree-desktops/cosmic-atomic:45`
+плюс то, что нужно сверху:
+
+- **RPM Fusion** (free + nonfree)
+- **Steam** — прямо в образе, без Flatpak
+- **Кодеки**: полный `ffmpeg`, аппаратное декодирование H.264/HEVC на AMD (`mesa-va-drivers-freeworld`)
+
+Образ собирается GitHub Actions каждый день после ночной сборки Fedora и публикуется в
+`ghcr.io/<логин>/cosmic-harbor`. Если сборка сломалась, обновление просто не придёт —
+система останется на последнем рабочем образе.
+
+## Первая настройка
+
+1. Создайте на GitHub **публичный** репозиторий `cosmic-harbor` и запушьте в него эти файлы.
+2. Вкладка **Actions** → workflow **build** → *Run workflow* (или просто дождитесь пуша).
+3. После первой успешной сборки: ваш профиль → **Packages** → `cosmic-harbor` →
+   *Package settings* → проверьте, что **Visibility: Public**. Иначе компьютер не сможет скачать образ.
+
+## Переход на свой образ
+
+Поставьте обычную Fedora COSMIC Atomic с флешки, затем:
+
+```bash
+sudo bootc switch ghcr.io/<логин>/cosmic-harbor:latest
+systemctl reboot
+```
+
+Проверить, на каком образе система:
+
+```bash
+bootc status
+```
+
+## Обновления и откат
+
+- Обновления приходят сами (или вручную: `sudo bootc upgrade`), применяются после перезагрузки.
+- Откат на предыдущий образ: выбрать его в меню загрузки или `sudo bootc rollback`.
+- Вернуться на официальный образ: `sudo bootc switch quay.io/fedora-ostree-desktops/cosmic-atomic:45`.
+
+## Добавить пакет
+
+Допишите его в `PACKAGES` в [build_files/build.sh](build_files/build.sh), сделайте `git push` —
+через ~15 минут образ пересоберётся, а система получит его при следующем обновлении.
+
+## Новая версия Fedora
+
+Поменяйте `FEDORA_VERSION` в [.github/workflows/build.yml](.github/workflows/build.yml) и в
+[Containerfile](Containerfile). Если RPM Fusion ещё не успел за новой версией, сборка упадёт —
+это безопасно, просто подождите и запустите снова.
+
+## Проверить сборку локально
+
+```bash
+podman build -t cosmic-harbor .
+```
