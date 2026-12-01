@@ -114,6 +114,12 @@ CachyOS, `fedora-kernel` — ядро Fedora). Через ~30 минут фай�
   пароль **`cosmicharbor`** *→ Reboot*.
 - Ядру CachyOS нужен процессор с x86-64-v3. Для старого процессора соберите ISO с `fedora-kernel`.
 
+**Запись на флешку.** Подойдёт Fedora Media Writer, Rufus (режим DD), balenaEtcher или `dd`.
+С **Ventoy** — только версии **1.1.18 и новее**: в Fedora 45 dracut хранит хуки в
+`/var/lib/dracut/hooks`, и Ventoy 1.1.17 и старше зависает на `dracut-initqueue`
+(это касается любых ISO Fedora 45, не только этого). Обновить Ventoy без потери файлов:
+`sudo ventoy -u /dev/sdX` (или `Ventoy2Disk.sh -u /dev/sdX`).
+
 ## Установка с официального ISO Fedora
 
 Secure Boot можно не выключать.
