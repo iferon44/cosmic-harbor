@@ -41,6 +41,7 @@ jobs:
           config-file: ./disk_config/iso.toml
           image: ghcr.io/${{ github.repository_owner }}/cosmic-harbor:${{ inputs.tag }}
           types: anaconda-iso
+          rootfs: btrfs   # образ Fedora не задаёт ФС сам; Btrfs — как в Fedora Atomic по умолчанию
           chown: ${{ env.UIDGID }}
           additional-args: --use-librepo=True
 
