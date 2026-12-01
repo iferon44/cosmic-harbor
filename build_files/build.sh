@@ -35,6 +35,8 @@ PACKAGES=(
   gamemode               # профиль производительности на время игры
   mangohud               # оверлей FPS/температур
   vkBasalt               # постобработка Vulkan (резкость, CAS)
+  just                   # для ujust
+  mokutil                # запись ключа Secure Boot
 )
 dnf -y install "${PACKAGES[@]}"
 
@@ -50,6 +52,8 @@ bash "$HERE/apps.sh"
 
 # --- Твики из Bazzite (файлы в build_files/system/) ----------------------------
 cp -a "$HERE/system/." /
+# проверка синтаксиса команд ujust
+just --justfile /usr/share/cosmic-harbor/justfile --list >/dev/null
 
 # --- Ядро: cachyos (по умолчанию) или fedora — задаётся KERNEL в Containerfile ----
 if [[ "${KERNEL:-cachyos}" == cachyos ]]; then

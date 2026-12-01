@@ -1,0 +1,68 @@
+# Команды cosmic-harbor. Список: ujust
+
+image := "ghcr.io/iferon44/cosmic-harbor"
+mok_cert := "/usr/share/cosmic-harbor/secure-boot.der"
+mok_password := "cosmicharbor"
+
+default:
+    @just --justfile {{justfile()}} --list --unsorted
+
+# Записать ключ Secure Boot cosmic-harbor (нужен для ядра CachyOS)
+enroll-secure-boot-key:
+    #!/usr/bin/bash
+    set -euo pipefail
+    if mokutil --test-key {{mok_cert}} 2>&1 | grep -q 'already enrolled'; then
+        echo "Ключ Secure Boot cosmic-harbor уже записан."; exit 0
+    fi
+    hash="$(mktemp)"; trap 'rm -f "$hash"' EXIT
+    mokutil --generate-hash={{mok_password}} > "$hash"
+    sudo mokutil --timeout -1 || :
+    sudo mokutil --import {{mok_cert}} --hash-file "$hash"
+    echo
+    echo -e '\e[1mКлюч подготовлен. Перезагрузитесь — появится синий экран MOK Manager:\e[0m'
+    echo '  Enroll MOK -> Continue -> Yes -> пароль: {{mok_password}} -> Reboot'
+
+# Убрать ключ Secure Boot cosmic-harbor
+remove-secure-boot-key:
+    #!/usr/bin/bash
+    set -euo pipefail
+    hash="$(mktemp)"; trap 'rm -f "$hash"' EXIT
+    mokutil --generate-hash={{mok_password}} > "$hash"
+    sudo mokutil --delete {{mok_cert}} --hash-file "$hash"
+    echo 'Перезагрузитесь: MOK Manager -> Delete MOK -> пароль: {{mok_password}}'
+
+# Перейти на образ с ядром CachyOS (с Secure Boot сначала запишет ключ)
+kernel-cachyos:
+    #!/usr/bin/bash
+    set -euo pipefail
+    if mokutil --sb-state 2>/dev/null | grep -q enabled; then
+        ujust enroll-secure-boot-key
+    fi
+    sudo bootc switch {{image}}:latest
+    echo "Готово. Перезагрузитесь."
+
+# Перейти на образ со штатным ядром Fedora (запасной вариант)
+kernel-fedora:
+    sudo bootc switch {{image}}:fedora-kernel
+    @echo "Готово. Перезагрузитесь."
+
+# Обновить систему (применится после перезагрузки)
+update:
+    sudo bootc upgrade
+
+# Вернуться к предыдущей версии системы
+rollback:
+    sudo bootc rollback
+    @echo "Готово. Перезагрузитесь."
+
+# Показать текущий образ, ядро и Secure Boot
+status:
+    #!/usr/bin/bash
+    bootc status --format=humanreadable 2>/dev/null || bootc status
+    echo; echo "Ядро:        $(uname -r)"
+    echo "Secure Boot: $(mokutil --sb-state 2>/dev/null || echo 'неизвестно')"
+    if mokutil --test-key {{mok_cert}} 2>&1 | grep -q 'already enrolled'; then
+        echo "Ключ cosmic-harbor: записан"
+    else
+        echo "Ключ cosmic-harbor: не записан"
+    fi

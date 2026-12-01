@@ -54,6 +54,21 @@ jobs:
             echo "TAGS=${s#-} ${FEDORA_VERSION}${s} ${FEDORA_VERSION}${s}-${date}" >> "$GITHUB_ENV"
           fi
 
+      - name: Ключ подписи ядра (Secure Boot)
+        env:
+          SB_PRIVATE_KEY: ${{ secrets.SB_PRIVATE_KEY }}
+        run: |
+          umask 077
+          : > "$RUNNER_TEMP/sbkey"
+          if [ "${{ matrix.kernel }}" = cachyos ]; then
+            if [ -n "$SB_PRIVATE_KEY" ]; then
+              printf '%s\n' "$SB_PRIVATE_KEY" > "$RUNNER_TEMP/sbkey"
+            elif [ "${{ github.event_name }}" != pull_request ]; then
+              echo "::error::Нет секрета SB_PRIVATE_KEY — ядро CachyOS нельзя подписать для Secure Boot"
+              exit 1
+            fi
+          fi
+
       - name: Сборка
         run: |
           args=()
@@ -62,6 +77,7 @@ jobs:
             --pull=always \
             --build-arg FEDORA_VERSION="${FEDORA_VERSION}" \
             --build-arg KERNEL="${{ matrix.kernel }}" \
+            --secret id=sbkey,src="$RUNNER_TEMP/sbkey" \
             --label org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}" \
             --label org.opencontainers.image.title="${IMAGE_NAME}" \
             "${args[@]}" \
@@ -72,3 +88,7 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
           for t in $TAGS; do sudo podman push "${IMAGE}:${t}"; done
+
+      - name: Убрать ключ с раннера
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sbkey"

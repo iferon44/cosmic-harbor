@@ -30,6 +30,26 @@ dracut --no-hostonly --kver "$KVER" --reproducible --zstd --add ostree -f "/usr/
 chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
 test -f "/usr/lib/modules/$KVER/vmlinuz"
 
+# 4. Подпись ядра своим ключом Secure Boot (MOK).
+#    Модули уже подписаны ключом сборки CachyOS и встроены в ядро — их не трогаем.
+#    Приватный ключ приходит из секрета сборки (/run/secrets/sbkey), в образ не попадает.
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CERT_DER="$HERE/system/usr/share/cosmic-harbor/secure-boot.der"
+if [[ -s /run/secrets/sbkey ]]; then
+  SB="$(mktemp -d)"
+  openssl x509 -inform DER -in "$CERT_DER" -out "$SB/cert.pem"
+  dnf -y install sbsigntools
+  sbsign --key /run/secrets/sbkey --cert "$SB/cert.pem" \
+         --output "$SB/vmlinuz" "/usr/lib/modules/$KVER/vmlinuz"
+  install -m 0755 "$SB/vmlinuz" "/usr/lib/modules/$KVER/vmlinuz"
+  sbverify --cert "$SB/cert.pem" "/usr/lib/modules/$KVER/vmlinuz"
+  dnf -y remove sbsigntools
+  rm -rf "$SB"
+  echo "Ядро подписано ключом Secure Boot cosmic-harbor"
+else
+  echo "ВНИМАНИЕ: секрета sbkey нет — ядро НЕ подписано, с Secure Boot не загрузится"
+fi
+
 # 4. SELinux: ядру CachyOS нужен domain_kernel_load_modules (см. описание Copr).
 #    В контейнере setsebool не работает — включаем один раз при загрузке.
 systemctl enable harbor-cachyos-selinux.service

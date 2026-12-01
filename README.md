@@ -31,10 +31,28 @@
 Fedora (Copr `bieszczaders/kernel-cachyos`): планировщик BORE, встроенный NTSync, HDR-патчи для AMD,
 sched-ext, BBRv3. Скрипт — [build_files/kernel.sh](build_files/kernel.sh).
 
-Условия: процессор с **x86-64-v3** (проверка: `/lib64/ld-linux-x86-64.so.2 --help | grep supported`)
-и **выключенный Secure Boot** — ядро не подписано. SELinux-переключатель
-`domain_kernel_load_modules`, который требует этот порт, включается сервисом
+Условие: процессор с **x86-64-v3** (проверка: `/lib64/ld-linux-x86-64.so.2 --help | grep supported`).
+SELinux-переключатель `domain_kernel_load_modules`, который требует этот порт, включается сервисом
 `harbor-cachyos-selinux.service` при первой загрузке.
+
+### Secure Boot
+
+Ядро CachyOS при каждой сборке подписывается собственным ключом cosmic-harbor (как ключ
+akmods в Bazzite). Модули ядра уже подписаны ключом сборки CachyOS. Чтобы прошивка доверяла
+ключу, его один раз записывают в MOK — так же, как в Bazzite:
+
+```bash
+ujust enroll-secure-boot-key
+```
+
+После перезагрузки появится синий экран **MOK Manager**:
+*Enroll MOK → Continue → Yes →* пароль **`cosmicharbor`** *→ Reboot*.
+
+- Публичный сертификат: [build_files/system/usr/share/cosmic-harbor/secure-boot.der](build_files/system/usr/share/cosmic-harbor/secure-boot.der)
+  (в системе — `/usr/share/cosmic-harbor/secure-boot.der`).
+- Приватный ключ хранится **только** в секрете репозитория `SB_PRIVATE_KEY`
+  (Settings → Secrets and variables → Actions). Без него сборка с ядром CachyOS
+  останавливается, чтобы не выпустить неподписанное ядро.
 
 Рядом собирается запасной образ с обычным ядром Fedora — всё остальное в нём то же самое:
 
@@ -73,14 +91,36 @@ sudo bootc switch ghcr.io/<логин>/cosmic-harbor:latest
 3. После первой успешной сборки: ваш профиль → **Packages** → `cosmic-harbor` →
    *Package settings* → проверьте, что **Visibility: Public**. Иначе компьютер не сможет скачать образ.
 
-## Переход на свой образ
+## Установка (в том числе другу)
 
-Поставьте обычную Fedora COSMIC Atomic с флешки, затем:
+Secure Boot можно не выключать.
 
-```bash
-sudo bootc switch ghcr.io/<логин>/cosmic-harbor:latest
-systemctl reboot
-```
+1. Поставьте обычную **Fedora COSMIC Atomic** с флешки.
+2. Перейдите на образ со штатным ядром — он загрузится с Secure Boot сразу:
+   ```bash
+   sudo bootc switch ghcr.io/iferon44/cosmic-harbor:fedora-kernel
+   systemctl reboot
+   ```
+3. Включите ядро CachyOS — команда сама запишет ключ Secure Boot, если он включён:
+   ```bash
+   ujust kernel-cachyos
+   systemctl reboot
+   ```
+4. На синем экране MOK Manager: *Enroll MOK → Continue → Yes →* пароль **`cosmicharbor`** *→ Reboot*.
+
+Если Secure Boot выключен, шаги 2–4 можно заменить одной командой
+`sudo bootc switch ghcr.io/iferon44/cosmic-harbor:latest`.
+
+### Команды ujust
+
+| Команда | Что делает |
+|---|---|
+| `ujust` | список команд |
+| `ujust status` | текущий образ, ядро, Secure Boot и ключ |
+| `ujust update` | обновить систему |
+| `ujust rollback` | вернуться к предыдущей версии |
+| `ujust kernel-cachyos` / `ujust kernel-fedora` | переключить ядро |
+| `ujust enroll-secure-boot-key` / `ujust remove-secure-boot-key` | записать / убрать ключ Secure Boot |
 
 Проверить, на каком образе система:
 
@@ -108,5 +148,8 @@ bootc status
 ## Проверить сборку локально
 
 ```bash
-podman build -t cosmic-harbor .
+touch /tmp/empty-key
+podman build --secret id=sbkey,src=/tmp/empty-key -t cosmic-harbor .
 ```
+
+С пустым ключом ядро получится неподписанным — для проверки этого достаточно.

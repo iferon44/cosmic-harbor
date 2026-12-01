@@ -1,0 +1,3 @@
+#!/usr/bin/bash
+# ujust — команды обслуживания cosmic-harbor (как в Bazzite/Universal Blue).
+exec /usr/bin/just --justfile /usr/share/cosmic-harbor/justfile --working-directory "$HOME" "$@"
