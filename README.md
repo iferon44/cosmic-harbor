@@ -4,8 +4,23 @@
 плюс то, что нужно сверху:
 
 - **RPM Fusion** (free + nonfree)
-- **Steam** — прямо в образе, без Flatpak
+- **Steam** — прямо в образе, без Flatpak, плюс `steam-devices` (udev-правила для геймпадов)
+- **Faugus Launcher** — игры не из Steam через UMU/Proton (из Copr `faugus/faugus-launcher`,
+  репозиторий подключается только на время сборки)
+- **Игровые инструменты**: `gamescope`, `gamemode`, `mangohud`, `vkBasalt` (+ 32-битные версии)
 - **Кодеки**: полный `ffmpeg`, аппаратное декодирование H.264/HEVC на AMD (`mesa-va-drivers-freeworld`)
+
+### Твики из Bazzite
+
+Лежат в [build_files/system/](build_files/system/) и копируются в образ как есть:
+
+| Файл | Что делает |
+|---|---|
+| `usr/lib/sysctl.d/60-harbor-gaming.conf` | `vm.max_map_count` для тяжёлых игр, `kernel.split_lock_mitigate=0` против фризов |
+| `usr/lib/modules-load.d/ntsync.conf` | загружает `ntsync` — быстрая синхронизация потоков для Wine/Proton |
+
+Что из Bazzite **специально не взято**, чтобы система оставалась «тихой гаванью»: своё ядро и
+свой mesa, драйверы xone/xpadneo (akmods), режим Steam Gaming Mode, утилиты для портативных консолей.
 
 Образ собирается GitHub Actions каждый день после ночной сборки Fedora и публикуется в
 `ghcr.io/<логин>/cosmic-harbor`. Если сборка сломалась, обновление просто не придёт —
