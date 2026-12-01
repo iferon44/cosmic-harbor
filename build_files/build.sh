@@ -45,6 +45,9 @@ dnf -y install \
   gamemode.i686 \
   vkBasalt.i686
 
+# --- Claude и Antigravity (приложения + CLI) ---------------------------------
+bash "$HERE/apps.sh"
+
 # --- Твики из Bazzite (файлы в build_files/system/) ----------------------------
 cp -a "$HERE/system/." /
 

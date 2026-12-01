@@ -1,4 +1,4 @@
-# cosmic-harbor: официальная Fedora COSMIC Atomic + Steam, Faugus Launcher, кодеки и игровые твики.
+# cosmic-harbor: Fedora COSMIC Atomic + Steam, Faugus, Claude, Antigravity, кодеки и игровые твики.
 # Версию Fedora меняйте здесь (или передайте --build-arg FEDORA_VERSION=46).
 ARG FEDORA_VERSION=45
 

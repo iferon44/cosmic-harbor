@@ -10,6 +10,21 @@
 - **Игровые инструменты**: `gamescope`, `gamemode`, `mangohud`, `vkBasalt` (+ 32-битные версии)
 - **Кодеки**: полный `ffmpeg`, аппаратное декодирование H.264/HEVC на AMD (`mesa-va-drivers-freeworld`)
 
+### Claude и Antigravity
+
+Ставятся скриптом [build_files/apps.sh](build_files/apps.sh), всегда последняя версия на момент сборки:
+
+| Что | Команда | Откуда | Проверка |
+|---|---|---|---|
+| Claude Code (CLI) | `claude` | официальный dnf-репозиторий Anthropic, канал `stable` | подпись RPM, отпечаток ключа `31DD DE24 … 1A7E CACE` |
+| Claude Desktop | `claude-desktop` | официальный apt-репозиторий Anthropic (`.deb` распаковывается в `/usr/lib/claude-desktop`) | подпись `InRelease` → SHA256 списка пакетов → SHA256 `.deb` |
+| Antigravity 2.x | `antigravity` | официальная лента релизов Google, архив в `/usr/lib/antigravity` | только HTTPS — Google не публикует контрольных сумм |
+| Antigravity CLI | `agy` | официальный манифест Google | SHA-512 из манифеста |
+
+Сами приложения внутри образа не обновляются (`/usr` только для чтения) — свежие версии
+приходят со следующей ежедневной сборкой. Самообновление `agy` выключено
+(`AGY_CLI_DISABLE_AUTO_UPDATE=true`). Для режима Cowork в Claude Desktop добавлены `qemu` и `OVMF`.
+
 ### Твики из Bazzite
 
 Лежат в [build_files/system/](build_files/system/) и копируются в образ как есть:
