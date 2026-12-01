@@ -46,9 +46,24 @@ kernel-fedora:
     sudo bootc switch {{image}}:fedora-kernel
     @echo "Готово. Перезагрузитесь."
 
-# Обновить систему (применится после перезагрузки)
+# Обновить систему (применится после перезагрузки) и Flatpak-приложения
 update:
-    sudo bootc upgrade
+    sudo rpm-ostree upgrade
+    flatpak update -y
+
+# Включить или выключить автообновления: ujust auto-updates on|off
+auto-updates state="on":
+    #!/usr/bin/bash
+    set -euo pipefail
+    case "{{state}}" in
+      on)  sudo systemctl enable --now rpm-ostreed-automatic.timer harbor-flatpak-update.timer
+           systemctl --user enable --now harbor-flatpak-user-update.timer
+           echo "Автообновления включены." ;;
+      off) sudo systemctl disable --now rpm-ostreed-automatic.timer harbor-flatpak-update.timer
+           systemctl --user disable --now harbor-flatpak-user-update.timer
+           echo "Автообновления выключены. Обновлять вручную: ujust update" ;;
+      *)   echo "Использование: ujust auto-updates on|off"; exit 1 ;;
+    esac
 
 # Вернуться к предыдущей версии системы
 rollback:

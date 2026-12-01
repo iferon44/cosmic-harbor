@@ -1,0 +1,11 @@
+[Unit]
+Description=cosmic-harbor: подключить Flathub
+ConditionPathExists=!/var/lib/cosmic-harbor/flathub.done
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/harbor-flathub-setup
+
+[Install]
+WantedBy=multi-user.target

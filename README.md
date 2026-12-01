@@ -9,6 +9,10 @@
   репозиторий подключается только на время сборки)
 - **Игровые инструменты**: `gamescope`, `gamemode`, `mangohud`, `vkBasalt` (+ 32-битные версии)
 - **Кодеки**: полный `ffmpeg`, аппаратное декодирование H.264/HEVC на AMD (`mesa-va-drivers-freeworld`)
+- **Kitty** — терминал по умолчанию (Super+T и док вместо COSMIC Terminal), **unrar**, **glances**
+- **Flathub** — подключается целиком при первой загрузке; репозиторий Flatpak от Fedora убирается,
+  если из него ничего не установлено (чтобы в магазине не было дублей)
+- **Автообновления** — система и Flatpak-приложения обновляются сами (подробнее ниже)
 
 ### Claude, Antigravity и Chrome
 
@@ -120,7 +124,8 @@ Secure Boot можно не выключать.
 |---|---|
 | `ujust` | список команд |
 | `ujust status` | текущий образ, ядро, Secure Boot и ключ |
-| `ujust update` | обновить систему |
+| `ujust update` | обновить систему и Flatpak-приложения |
+| `ujust auto-updates on` / `off` | включить / выключить автообновления |
 | `ujust rollback` | вернуться к предыдущей версии |
 | `ujust kernel-cachyos` / `ujust kernel-fedora` | переключить ядро |
 | `ujust enroll-secure-boot-key` / `ujust remove-secure-boot-key` | записать / убрать ключ Secure Boot |
@@ -133,7 +138,12 @@ bootc status
 
 ## Обновления и откат
 
-- Обновления приходят сами (или вручную: `sudo bootc upgrade`), применяются после перезагрузки.
+- **Система** обновляется сама: раз в день `rpm-ostreed-automatic.timer` скачивает свежий образ
+  и готовит его к следующей перезагрузке. Сам компьютер не перезагружается — новая версия
+  включится, когда вы перезагрузитесь сами.
+- **Flatpak-приложения** (общие и пользовательские) обновляются раз в день таймерами
+  `harbor-flatpak-update.timer` и `harbor-flatpak-user-update.timer`.
+- Вручную: `ujust update`. Выключить автообновления: `ujust auto-updates off`.
 - Откат на предыдущий образ: выбрать его в меню загрузки или `sudo bootc rollback`.
 - Вернуться на официальный образ: `sudo bootc switch quay.io/fedora-ostree-desktops/cosmic-atomic:45`.
 

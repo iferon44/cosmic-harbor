@@ -1,0 +1,10 @@
+[Unit]
+Description=cosmic-harbor: ежедневное обновление Flatpak-приложений
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1d
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

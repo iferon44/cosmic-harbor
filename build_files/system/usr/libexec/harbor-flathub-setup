@@ -1,0 +1,19 @@
+#!/usr/bin/bash
+# Подключает Flathub целиком (без фильтра Fedora). Запускается один раз — при первой загрузке.
+set -euo pipefail
+
+flatpak remote-add --system --if-not-exists flathub /usr/share/cosmic-harbor/flathub.flatpakrepo
+flatpak remote-modify --system --enable --no-filter --prio=10 flathub
+
+# Репозиторий Flatpak от Fedora убираем, только если из него ничего не установлено —
+# иначе в магазине COSMIC каждое приложение показывается дважды (как в Bazzite).
+remotes="$(flatpak remotes --system --columns=name)"
+origins="$(flatpak list --system --columns=origin)"
+for r in fedora fedora-testing; do
+  if grep -qx "$r" <<<"$remotes" && ! grep -qx "$r" <<<"$origins"; then
+    flatpak remote-delete --system --force "$r"
+  fi
+done
+
+mkdir -p /var/lib/cosmic-harbor
+touch /var/lib/cosmic-harbor/flathub.done

@@ -1,0 +1,8 @@
+[Unit]
+Description=cosmic-harbor: обновить Flatpak-приложения пользователя
+
+[Service]
+Type=oneshot
+Nice=19
+ExecStart=/usr/bin/flatpak update --user --noninteractive --assumeyes
+ExecStart=/usr/bin/flatpak uninstall --user --unused --noninteractive --assumeyes
