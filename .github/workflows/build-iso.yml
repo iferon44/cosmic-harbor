@@ -1,0 +1,65 @@
+name: build-iso
+
+# ISO собирается только вручную: Actions -> build-iso -> Run workflow.
+# Готовый ISO — во вкладке запуска, раздел Artifacts (нужно войти в GitHub).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Образ: latest — ядро CachyOS, fedora-kernel — ядро Fedora"
+        type: choice
+        options: [latest, fedora-kernel]
+        default: latest
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Освободить место на раннере
+        uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+        with:
+          remove-codeql: true
+
+      - uses: actions/checkout@v4
+
+      - name: Тег образа в kickstart
+        run: |
+          sed -i "s|cosmic-harbor:latest|cosmic-harbor:${{ inputs.tag }}|" disk_config/iso.toml
+          grep -n 'bootc switch' disk_config/iso.toml
+          echo "UIDGID=$(id -u):$(id -g)" >> "$GITHUB_ENV"
+          df -h /
+
+      - name: Сборка ISO
+        id: build
+        uses: osbuild/bootc-image-builder-action@8661cd3832544ad68c12dcde8681b13ab0f56a8d
+        with:
+          builder-image: quay.io/centos-bootc/bootc-image-builder:latest
+          config-file: ./disk_config/iso.toml
+          image: ghcr.io/${{ github.repository_owner }}/cosmic-harbor:${{ inputs.tag }}
+          types: anaconda-iso
+          chown: ${{ env.UIDGID }}
+          additional-args: --use-librepo=True
+
+      - name: Имя файла и контрольная сумма
+        run: |
+          cd "${{ steps.build.outputs.output-directory }}"
+          find . -type f -exec ls -lh {} \;
+          iso="$(find . -name '*.iso' | head -1)"
+          name="cosmic-harbor-${{ inputs.tag }}-$(date -u +%Y%m%d).iso"
+          mv "$iso" "$name"
+          sha256sum "$name" | tee "$name.sha256"
+
+      - name: Загрузить ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: cosmic-harbor-${{ inputs.tag }}-iso
+          path: |
+            ${{ steps.build.outputs.output-directory }}/*.iso
+            ${{ steps.build.outputs.output-directory }}/*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

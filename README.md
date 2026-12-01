@@ -98,7 +98,23 @@ sudo bootc switch ghcr.io/<логин>/cosmic-harbor:latest
 3. После первой успешной сборки: ваш профиль → **Packages** → `cosmic-harbor` →
    *Package settings* → проверьте, что **Visibility: Public**. Иначе компьютер не сможет скачать образ.
 
-## Установка (в том числе другу)
+## Установочный ISO
+
+ISO собирается из готового образа: **Actions → build-iso → Run workflow** (тег `latest` — ядро
+CachyOS, `fedora-kernel` — ядро Fedora). Через ~30 минут файл появится на странице запуска
+в разделе **Artifacts** (скачать может только вошедший в GitHub). Настройки —
+[disk_config/iso.toml](disk_config/iso.toml).
+
+- Образ уже внутри ISO, интернет при установке не нужен. После установки система
+  сама переключается на `ghcr.io/iferon44/cosmic-harbor`, обновления приходят оттуда.
+- Установщик как обычно спрашивает диск, пользователя, язык и часовой пояс.
+  Автоматическая разметка в Fedora — **Btrfs** со сжатием zstd.
+- Если Secure Boot включён, установщик сам ставит ключ cosmic-harbor в очередь (как Bazzite):
+  при первой перезагрузке — синий экран MOK Manager, *Enroll MOK → Continue → Yes →*
+  пароль **`cosmicharbor`** *→ Reboot*.
+- Ядру CachyOS нужен процессор с x86-64-v3. Для старого процессора соберите ISO с `fedora-kernel`.
+
+## Установка с официального ISO Fedora
 
 Secure Boot можно не выключать.
 

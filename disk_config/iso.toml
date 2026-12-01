@@ -1,0 +1,41 @@
+# Установочный ISO cosmic-harbor (bootc-image-builder, тип anaconda-iso).
+# Образ уже внутри ISO — установка идёт без интернета. Диск, пользователя,
+# язык и часовой пояс установщик спрашивает как обычно.
+
+[customizations.installer.kickstart]
+contents = """
+%post --erroronfail
+set -x
+# Обновления должны приходить из ghcr.io, а не из копии внутри ISO
+bootc switch --mutate-in-place --transport registry ghcr.io/iferon44/cosmic-harbor:latest
+
+# Secure Boot — как в Bazzite: если он включён, ставим ключ cosmic-harbor в очередь.
+# При первой перезагрузке появится синий экран MOK Manager, пароль: cosmicharbor
+CERT=/usr/share/cosmic-harbor/secure-boot.der
+if mokutil --sb-state 2>/dev/null | grep -q enabled; then
+  if mokutil --test-key "$CERT" 2>&1 | grep -q 'already enrolled'; then
+    echo "Ключ cosmic-harbor уже записан"
+  else
+    hash="$(mktemp)"
+    mokutil --generate-hash=cosmicharbor > "$hash"
+    mokutil --timeout -1 || :
+    mokutil --import "$CERT" --hash-file "$hash" || :
+    rm -f "$hash"
+  fi
+fi
+%end
+"""
+
+[customizations.installer.modules]
+enable = [
+  "org.fedoraproject.Anaconda.Modules.Storage",
+  "org.fedoraproject.Anaconda.Modules.Runtime",
+  "org.fedoraproject.Anaconda.Modules.Network",
+  "org.fedoraproject.Anaconda.Modules.Security",
+  "org.fedoraproject.Anaconda.Modules.Services",
+  "org.fedoraproject.Anaconda.Modules.Users",
+  "org.fedoraproject.Anaconda.Modules.Timezone",
+]
+disable = [
+  "org.fedoraproject.Anaconda.Modules.Subscription",
+]
