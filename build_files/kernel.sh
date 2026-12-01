@@ -25,10 +25,19 @@ rm -f "$REPO"
 # 3. initramfs для bootc/ostree
 KVER="$(ls /usr/lib/modules)"
 [[ "$(wc -w <<<"$KVER")" == 1 ]] || { echo "Ожидалось одно ядро, найдено: $KVER"; exit 1; }
+INITRD="/usr/lib/modules/$KVER/initramfs.img"
+# /root в образе — ссылка на /var/roothome; без этой папки dracut-install падает
+mkdir -p /var/roothome
 export DRACUT_NO_XATTR=1
-dracut --no-hostonly --kver "$KVER" --reproducible --zstd --add ostree -f "/usr/lib/modules/$KVER/initramfs.img"
-chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
+dracut --no-hostonly --kver "$KVER" --reproducible --zstd --add ostree -f "$INITRD"
+chmod 0600 "$INITRD"
 test -f "/usr/lib/modules/$KVER/vmlinuz"
+# dracut не всегда возвращает ошибку — проверяем, что initramfs полноценный
+lsinitrd "$INITRD" > /tmp/initrd-list.txt
+grep -q 'ostree-prepare-root' /tmp/initrd-list.txt || { echo "initramfs без ostree — сборка сломана"; exit 1; }
+grep -c '\.ko' /tmp/initrd-list.txt
+rm -f /tmp/initrd-list.txt
+rmdir /var/roothome 2>/dev/null || true
 
 # 4. Подпись ядра своим ключом Secure Boot (MOK).
 #    Модули уже подписаны ключом сборки CachyOS и встроены в ядро — их не трогаем.
@@ -37,8 +46,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CERT_DER="$HERE/system/usr/share/cosmic-harbor/secure-boot.der"
 if [[ -s /run/secrets/sbkey ]]; then
   SB="$(mktemp -d)"
+  dnf -y install sbsigntools openssl
   openssl x509 -inform DER -in "$CERT_DER" -out "$SB/cert.pem"
-  dnf -y install sbsigntools
   sbsign --key /run/secrets/sbkey --cert "$SB/cert.pem" \
          --output "$SB/vmlinuz" "/usr/lib/modules/$KVER/vmlinuz"
   install -m 0755 "$SB/vmlinuz" "/usr/lib/modules/$KVER/vmlinuz"
