@@ -1,0 +1,11 @@
+[Unit]
+Description=cosmic-harbor: починить ссылку на экран входа после смены рабочего стола
+ConditionPathExists=/usr/lib/systemd/system/plasmalogin.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/harbor-fix-display-manager
+
+[Install]
+WantedBy=graphical.target

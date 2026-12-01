@@ -150,8 +150,11 @@ Secure Boot можно не выключать.
 
 Те же команды `bootc switch` работают и с уже установленной Fedora Atomic. Домашняя папка сохранится,
 но на всякий случай скопируйте важное. Экран входа в Kinoite 45 — Plasma Login Manager
-(`plasmalogin.service`). Если после перехода загрузка остановилась в текстовой консоли, выполните
-в ней `sudo systemctl enable --force plasmalogin.service` и перезагрузитесь.
+(`plasmalogin.service`). Прежний рабочий стол мог оставить в `/etc` ссылку на свой экран входа;
+образ при каждой загрузке проверяет её и при необходимости сам переключает на `plasmalogin`
+(юнит `harbor-fix-display-manager`). Если образ у вас ещё старой сборки и загрузка остановилась
+в текстовой консоли, выполните в ней `sudo systemctl enable --force plasmalogin.service`
+и перезагрузитесь.
 
 ### Команды ujust
 

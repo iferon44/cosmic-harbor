@@ -77,6 +77,13 @@ grep -q '^GPGKey=' /usr/share/cosmic-harbor/flathub.flatpakrepo
 ls -l /usr/share/flatpak/remotes.d /etc/flatpak/remotes.d 2>/dev/null || true
 systemctl enable harbor-flathub.service
 
+# --- Экран входа после перехода с COSMIC и т. п. ----------------------------------
+# Ссылка /etc/.../display-manager.service от прежнего рабочего стола может остаться битой;
+# при каждой загрузке юнит проверяет её и при необходимости переключает на plasmalogin.
+test -x /usr/libexec/harbor-fix-display-manager
+systemctl enable harbor-fix-display-manager.service
+test -L /etc/systemd/system/graphical.target.wants/harbor-fix-display-manager.service
+
 # --- Автообновления ----------------------------------------------------------
 # Система: rpm-ostree каждый день скачивает новый образ и готовит его к следующей
 # перезагрузке — сам компьютер не перезагружается.

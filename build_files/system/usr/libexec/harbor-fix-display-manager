@@ -1,0 +1,20 @@
+#!/usr/bin/bash
+# Чинит экран входа после перехода с другого рабочего стола (например, COSMIC Atomic).
+#
+# Старый образ при первой загрузке создал в /etc ссылку display-manager.service -> cosmic-greeter.service.
+# /etc при смене образа сохраняется, а в Kinoite такого юнита нет — ссылка остаётся битой,
+# и система останавливается в текстовой консоли. Здесь ссылка перепривязывается на Plasma Login Manager.
+# Если ссылка рабочая (в том числе на другой менеджер входа, выбранный вручную), ничего не делаем.
+set -euo pipefail
+
+DM_LINK="${HARBOR_DM_LINK:-/etc/systemd/system/display-manager.service}"
+PLM_UNIT=/usr/lib/systemd/system/plasmalogin.service
+
+[ -e "$PLM_UNIT" ] || exit 0
+# -e идёт по ссылке: для отсутствующей или битой ссылки вернёт "нет"
+[ -e "$DM_LINK" ] && exit 0
+
+echo "display-manager.service отсутствует или указывает в пустоту ($(readlink "$DM_LINK" 2>/dev/null || echo 'нет ссылки')) — включаю plasmalogin.service"
+systemctl enable --force plasmalogin.service
+# на этой загрузке экран входа уже не поднялся — запускаем его сразу
+systemctl start --no-block plasmalogin.service
