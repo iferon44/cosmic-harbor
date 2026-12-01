@@ -1,7 +1,8 @@
 # cosmic-harbor
 
-Свой образ Fedora COSMIC Atomic: официальный `quay.io/fedora-ostree-desktops/cosmic-atomic:45`
-плюс то, что нужно сверху:
+Свой образ Fedora Kinoite (KDE Plasma): официальный `quay.io/fedora-ostree-desktops/kinoite:45`
+плюс то, что нужно сверху. Раньше базой была COSMIC Atomic; имя образа `cosmic-harbor` осталось
+прежним, чтобы не сломать обновления и ссылки.
 
 - **RPM Fusion** (free + nonfree)
 - **Steam** — прямо в образе, без Flatpak, плюс `steam-devices` (udev-правила для геймпадов)
@@ -9,7 +10,7 @@
   репозиторий подключается только на время сборки)
 - **Игровые инструменты**: `gamescope`, `gamemode`, `mangohud`, `vkBasalt` (+ 32-битные версии)
 - **Кодеки**: полный `ffmpeg`, аппаратное декодирование H.264/HEVC на AMD (`mesa-va-drivers-freeworld`)
-- **Kitty** — терминал по умолчанию (Super+T и док вместо COSMIC Terminal), **unrar**, **glances**
+- **Kitty** — терминал по умолчанию в KDE («Открыть в терминале» и т. п.; Konsole остаётся, Ctrl+Alt+T по-прежнему открывает его), **unrar**, **glances**
 - **Flathub** — подключается целиком при первой загрузке; репозиторий Flatpak от Fedora убирается,
   если из него ничего не установлено (чтобы в магазине не было дублей)
 - **Автообновления** — система и Flatpak-приложения обновляются сами (подробнее ниже)
@@ -30,7 +31,12 @@
 приходят со следующей ежедневной сборкой. Самообновление `agy` выключено
 (`AGY_CLI_DISABLE_AUTO_UPDATE=true`). Chrome перенесён из `/opt` в `/usr/lib/google`
 (на Atomic `/opt` не обновляется с образом), назначен браузером по умолчанию и заменяет
-Firefox в доке COSMIC. Firefox остаётся установленным. Для режима Cowork в Claude Desktop добавлены `qemu` и `OVMF`.
+Firefox на панели задач Plasma. Firefox остаётся установленным.
+
+Claude Desktop на Fedora Anthropic официально не поддерживает (только Debian и Ubuntu), здесь он
+распаковывается из их `.deb` как есть. Для режима Cowork в образе есть `qemu`, `OVMF`, `virtiofsd`
+и модуль `vhost_vsock`. Один раз выполните `ujust cowork-setup` (добавит вас в группу `kvm`),
+перелогиньтесь и включите виртуализацию в прошивке.
 
 ### Ядро CachyOS
 
@@ -124,7 +130,7 @@ CachyOS, `fedora-kernel` — ядро Fedora). Через ~30 минут фай�
 
 Secure Boot можно не выключать.
 
-1. Поставьте обычную **Fedora COSMIC Atomic** с флешки.
+1. Поставьте обычную **Fedora Kinoite** (KDE Plasma) с флешки.
 2. Перейдите на образ со штатным ядром — он загрузится с Secure Boot сразу:
    ```bash
    sudo bootc switch ghcr.io/iferon44/cosmic-harbor:fedora-kernel
@@ -140,6 +146,13 @@ Secure Boot можно не выключать.
 Если Secure Boot выключен, шаги 2–4 можно заменить одной командой
 `sudo bootc switch ghcr.io/iferon44/cosmic-harbor:latest`.
 
+### Переход с COSMIC Atomic (или другого рабочего стола)
+
+Те же команды `bootc switch` работают и с уже установленной Fedora Atomic. Домашняя папка сохранится,
+но на всякий случай скопируйте важное. Экран входа в Kinoite 45 — Plasma Login Manager
+(`plasmalogin.service`). Если после перехода загрузка остановилась в текстовой консоли, выполните
+в ней `sudo systemctl enable --force plasmalogin.service` и перезагрузитесь.
+
 ### Команды ujust
 
 | Команда | Что делает |
@@ -151,6 +164,7 @@ Secure Boot можно не выключать.
 | `ujust rollback` | вернуться к предыдущей версии |
 | `ujust kernel-cachyos` / `ujust kernel-fedora` | переключить ядро |
 | `ujust enroll-secure-boot-key` / `ujust remove-secure-boot-key` | записать / убрать ключ Secure Boot |
+| `ujust cowork-setup` | подготовить режим Cowork в Claude Desktop (группа `kvm`) |
 
 Проверить, на каком образе система:
 
@@ -167,7 +181,7 @@ bootc status
   `harbor-flatpak-update.timer` и `harbor-flatpak-user-update.timer`.
 - Вручную: `ujust update`. Выключить автообновления: `ujust auto-updates off`.
 - Откат на предыдущий образ: выбрать его в меню загрузки или `sudo bootc rollback`.
-- Вернуться на официальный образ: `sudo bootc switch quay.io/fedora-ostree-desktops/cosmic-atomic:45`.
+- Вернуться на официальный образ: `sudo bootc switch quay.io/fedora-ostree-desktops/kinoite:45`.
 
 ## Добавить пакет
 

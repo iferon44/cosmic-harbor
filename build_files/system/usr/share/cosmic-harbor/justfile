@@ -70,6 +70,18 @@ rollback:
     sudo bootc rollback
     @echo "Готово. Перезагрузитесь."
 
+# Подготовить систему к режиму Cowork в Claude Desktop (группа kvm; потом перелогиньтесь)
+cowork-setup:
+    #!/usr/bin/bash
+    set -euo pipefail
+    # На Atomic группа kvm может лежать только в /usr/lib/group — копируем её в /etc/group
+    if ! grep -q '^kvm:' /etc/group; then
+        getent group kvm | sudo tee -a /etc/group >/dev/null
+    fi
+    sudo usermod -aG kvm "$USER"
+    echo "Готово. Выйдите из сессии и войдите снова, затем перезапустите Claude Desktop."
+    echo "Нужна включённая виртуализация (VT-x / AMD-V) в настройках прошивки."
+
 # Показать текущий образ, ядро и Secure Boot
 status:
     #!/usr/bin/bash

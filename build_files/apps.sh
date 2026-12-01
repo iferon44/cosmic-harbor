@@ -56,8 +56,9 @@ rm -f /etc/yum.repos.d/_claude-code.repo
 dnf -y install \
   gtk3 libnotify nss xdg-utils at-spi2-core libdrm mesa-libgbm libxcb libsecret \
   glib2 libXtst libuuid pipewire-libs xdg-desktop-portal alsa-lib \
-  libayatana-appindicator-gtk3 gnome-keyring bubblewrap socat openssh-clients \
-  qemu-system-x86-core edk2-ovmf python3
+  libayatana-appindicator-gtk3 bubblewrap socat openssh-clients \
+  qemu-system-x86-core edk2-ovmf virtiofsd python3
+# gnome-keyring здесь не нужен: в KDE пароли хранит KWallet, а два хранилища конфликтуют.
 
 CD_REPO=https://downloads.claude.ai/claude-desktop/apt/stable
 curl -fsSL -o "$WORK/cd.asc" https://downloads.claude.ai/claude-desktop/key.asc
@@ -162,16 +163,17 @@ mv /var/opt/google /usr/lib/google
 echo 'L /var/opt/google - - - - /usr/lib/google' > /usr/lib/tmpfiles.d/google-chrome.conf
 test -x /usr/lib/google/chrome/chrome
 
-# Браузер по умолчанию для всех новых пользователей
+# Браузер по умолчанию для всех новых пользователей. В Kinoite его задаёт
+# kde-mimeapps.list из kde-settings (там сейчас Firefox), правим именно эти файлы.
 python3 - <<'EOF'
 import configparser, os
 TYPES = ["text/html", "application/xhtml+xml", "x-scheme-handler/http",
          "x-scheme-handler/https", "x-scheme-handler/about", "x-scheme-handler/unknown"]
-files = [f for f in ("/usr/share/applications/cosmic-mimeapps.list",
-                     "/usr/share/applications/mimeapps.list") if os.path.exists(f)]
-files = files or ["/usr/share/applications/cosmic-mimeapps.list"]
+files = [f for f in ("/usr/share/kde-settings/kde-profile/default/xdg/kde-mimeapps.list",
+                     "/usr/share/applications/kde-mimeapps.list") if os.path.exists(f)]
+assert files, "kde-mimeapps.list не найден — база Kinoite изменилась?"
 for f in files:
-    c = configparser.ConfigParser(interpolation=None, delimiters=("=",))
+    c = configparser.ConfigParser(interpolation=None, delimiters=("=",), strict=False)
     c.optionxform = str
     c.read(f)
     if not c.has_section("Default Applications"):
@@ -182,10 +184,13 @@ for f in files:
         c.write(fh, space_around_delimiters=False)
     print("default browser ->", f)
 EOF
+grep -q '^x-scheme-handler/https=google-chrome.desktop' /usr/share/kde-settings/kde-profile/default/xdg/kde-mimeapps.list
 
-# Chrome вместо Firefox в доке COSMIC (если Firefox там есть)
-for fav in /usr/share/cosmic/com.system76.CosmicAppList/v1/favorites; do
-  [ -f "$fav" ] && sed -i -E 's/"(org\.mozilla\.)?firefox"/"google-chrome"/' "$fav" && cat "$fav" || true
+# Chrome вместо Firefox на панели задач Plasma (если Firefox там закреплён)
+for js in /usr/share/plasma/look-and-feel/*/contents/layouts/org.kde.plasma.desktop-layout.js; do
+  if [ -f "$js" ]; then
+    sed -i 's/applications:org\.mozilla\.firefox\.desktop/applications:google-chrome.desktop/g' "$js"
+  fi
 done
 echo "Google Chrome $(rpm -q --qf '%{VERSION}' google-chrome-stable)"
 

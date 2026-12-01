@@ -6,7 +6,7 @@ flatpak remote-add --system --if-not-exists flathub /usr/share/cosmic-harbor/fla
 flatpak remote-modify --system --enable --no-filter --prio=10 flathub
 
 # Репозиторий Flatpak от Fedora убираем, только если из него ничего не установлено —
-# иначе в магазине COSMIC каждое приложение показывается дважды (как в Bazzite).
+# иначе в магазине (Discover) каждое приложение показывается дважды (как в Bazzite).
 remotes="$(flatpak remotes --system --columns=name)"
 origins="$(flatpak list --system --columns=origin)"
 for r in fedora fedora-testing; do

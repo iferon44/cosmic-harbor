@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Замена ядра Fedora на kernel-cachyos (BORE, NTSync, HDR-патчи для AMD, sched-ext).
 # Официальный порт CachyOS для Fedora: Copr bieszczaders/kernel-cachyos.
-# Требует CPU с x86-64-v3 и выключенный Secure Boot (ядро не подписано).
+# Требует CPU с x86-64-v3. Для Secure Boot ядро подписывается ключом cosmic-harbor
+# (шаг 4; ключ передаётся секретом sbkey), его нужно один раз записать в MOK.
 #
 # Вызывается из build.sh, только если KERNEL=cachyos.
 set -euxo pipefail
@@ -59,7 +60,7 @@ else
   echo "ВНИМАНИЕ: секрета sbkey нет — ядро НЕ подписано, с Secure Boot не загрузится"
 fi
 
-# 4. SELinux: ядру CachyOS нужен domain_kernel_load_modules (см. описание Copr).
+# 5. SELinux: ядру CachyOS нужен domain_kernel_load_modules (см. описание Copr).
 #    В контейнере setsebool не работает — включаем один раз при загрузке.
 systemctl enable harbor-cachyos-selinux.service
 
