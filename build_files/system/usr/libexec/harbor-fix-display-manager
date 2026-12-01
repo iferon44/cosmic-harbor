@@ -1,20 +1,20 @@
 #!/usr/bin/bash
-# Чинит экран входа после перехода с другого рабочего стола (например, COSMIC Atomic).
+# Чинит экран входа после перехода с другого образа (например, с Kinoite или Silverblue).
 #
-# Старый образ при первой загрузке создал в /etc ссылку display-manager.service -> cosmic-greeter.service.
-# /etc при смене образа сохраняется, а в Kinoite такого юнита нет — ссылка остаётся битой,
-# и система останавливается в текстовой консоли. Здесь ссылка перепривязывается на Plasma Login Manager.
-# Если ссылка рабочая (в том числе на другой менеджер входа, выбранный вручную), ничего не делаем.
+# Прежний образ при первой загрузке создал в /etc ссылку display-manager.service -> <свой экран входа>
+# (plasmalogin, sddm, gdm...). /etc при смене образа сохраняется, а в COSMIC такого юнита нет —
+# ссылка остаётся битой, и система останавливается в текстовой консоли.
+# Здесь ссылка перепривязывается на cosmic-greeter. Если ссылка рабочая, ничего не делаем.
 set -euo pipefail
 
 DM_LINK="${HARBOR_DM_LINK:-/etc/systemd/system/display-manager.service}"
-PLM_UNIT=/usr/lib/systemd/system/plasmalogin.service
+GREETER_UNIT=/usr/lib/systemd/system/cosmic-greeter.service
 
-[ -e "$PLM_UNIT" ] || exit 0
+[ -e "$GREETER_UNIT" ] || exit 0
 # -e идёт по ссылке: для отсутствующей или битой ссылки вернёт "нет"
 [ -e "$DM_LINK" ] && exit 0
 
-echo "display-manager.service отсутствует или указывает в пустоту ($(readlink "$DM_LINK" 2>/dev/null || echo 'нет ссылки')) — включаю plasmalogin.service"
-systemctl enable --force plasmalogin.service
+echo "display-manager.service отсутствует или указывает в пустоту ($(readlink "$DM_LINK" 2>/dev/null || echo 'нет ссылки')) — включаю cosmic-greeter.service"
+systemctl enable --force cosmic-greeter.service
 # на этой загрузке экран входа уже не поднялся — запускаем его сразу
-systemctl start --no-block plasmalogin.service
+systemctl start --no-block cosmic-greeter.service

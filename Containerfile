@@ -1,9 +1,8 @@
-# cosmic-harbor: Fedora Kinoite (KDE Plasma) + ядро CachyOS, Steam, Faugus, Claude, Antigravity, кодеки.
-# Раньше база была COSMIC Atomic; имя образа осталось прежним, чтобы не сломать обновления.
+# cosmic-harbor: Fedora COSMIC Atomic + ядро CachyOS, Steam, Faugus, Claude, Antigravity, кодеки.
 # Версию Fedora меняйте здесь (или передайте --build-arg FEDORA_VERSION=46).
 ARG FEDORA_VERSION=45
 
-FROM quay.io/fedora-ostree-desktops/kinoite:${FEDORA_VERSION}
+FROM quay.io/fedora-ostree-desktops/cosmic-atomic:${FEDORA_VERSION}
 
 # Ядро: cachyos (BORE, NTSync, HDR для AMD) или fedora (штатное)
 ARG KERNEL=cachyos

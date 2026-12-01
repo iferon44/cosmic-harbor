@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Всё, что добавляется в образ поверх Fedora Kinoite (KDE Plasma).
+# Всё, что добавляется в образ поверх Fedora COSMIC Atomic.
 # Чтобы добавить пакет — допишите его в PACKAGES и сделайте git push.
 set -euxo pipefail
 
@@ -58,17 +58,16 @@ cp -a "$HERE/system/." /
 # проверка синтаксиса команд ujust
 just --justfile /usr/share/cosmic-harbor/justfile --list >/dev/null
 
-# --- Kitty — терминал по умолчанию в KDE ("Открыть в терминале" и т. п.) ---------
-# Konsole остаётся установленным, его сочетание клавиш Ctrl+Alt+T не меняется.
+# --- Kitty — терминал по умолчанию (Super+T и док вместо COSMIC Terminal) -------
 test -f /usr/share/applications/kitty.desktop
-KDEG=/usr/share/kde-settings/kde-profile/default/xdg/kdeglobals
-if [ -f "$KDEG" ] && grep -q '^\[General\]' "$KDEG"; then
-  sed -i '/^\[General\]/a TerminalApplication=kitty\nTerminalService=kitty.desktop' "$KDEG"
-  grep -q '^TerminalApplication=kitty' "$KDEG"
+SA=/usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/system_actions
+if [ -f "$SA" ] && sed -i -E 's/^(\s*Terminal: )"cosmic-term"/\1"kitty"/' "$SA" && grep -q 'Terminal: "kitty"' "$SA"; then
   echo "terminal -> kitty"
 else
-  echo "ВНИМАНИЕ: не удалось назначить kitty терминалом по умолчанию ($KDEG)"
+  echo "ВНИМАНИЕ: не удалось назначить kitty терминалом по умолчанию ($SA)"
 fi
+FAV=/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites
+[ -f "$FAV" ] && sed -i 's/"com\.system76\.CosmicTerm"/"kitty"/' "$FAV" && cat "$FAV" || true
 
 # --- Flathub (подключается при первой загрузке) ------------------------------
 curl -fsSL -o /usr/share/cosmic-harbor/flathub.flatpakrepo https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -77,9 +76,9 @@ grep -q '^GPGKey=' /usr/share/cosmic-harbor/flathub.flatpakrepo
 ls -l /usr/share/flatpak/remotes.d /etc/flatpak/remotes.d 2>/dev/null || true
 systemctl enable harbor-flathub.service
 
-# --- Экран входа после перехода с COSMIC и т. п. ----------------------------------
-# Ссылка /etc/.../display-manager.service от прежнего рабочего стола может остаться битой;
-# при каждой загрузке юнит проверяет её и при необходимости переключает на plasmalogin.
+# --- Экран входа после перехода с другого образа (Kinoite и т. п.) -------------------
+# Ссылка /etc/.../display-manager.service от прежнего образа может остаться битой;
+# при каждой загрузке юнит проверяет её и при необходимости переключает на cosmic-greeter.
 test -x /usr/libexec/harbor-fix-display-manager
 systemctl enable harbor-fix-display-manager.service
 test -L /etc/systemd/system/graphical.target.wants/harbor-fix-display-manager.service

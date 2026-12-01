@@ -1,6 +1,6 @@
 [Unit]
-Description=cosmic-harbor: починить ссылку на экран входа после смены рабочего стола
-ConditionPathExists=/usr/lib/systemd/system/plasmalogin.service
+Description=cosmic-harbor: починить ссылку на экран входа после смены образа
+ConditionPathExists=/usr/lib/systemd/system/cosmic-greeter.service
 After=local-fs.target
 
 [Service]
