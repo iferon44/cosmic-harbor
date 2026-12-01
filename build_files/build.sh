@@ -51,6 +51,12 @@ bash "$HERE/apps.sh"
 # --- Твики из Bazzite (файлы в build_files/system/) ----------------------------
 cp -a "$HERE/system/." /
 
+# --- Ядро: cachyos (по умолчанию) или fedora — задаётся KERNEL в Containerfile ----
+if [[ "${KERNEL:-cachyos}" == cachyos ]]; then
+  cp -a "$HERE/kernel-cachyos/." /
+  bash "$HERE/kernel.sh"
+fi
+
 # --- Уборка ------------------------------------------------------------------
 rm -f /etc/yum.repos.d/_copr_*.repo
 dnf clean all

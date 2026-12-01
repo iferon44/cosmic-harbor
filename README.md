@@ -25,6 +25,31 @@
 приходят со следующей ежедневной сборкой. Самообновление `agy` выключено
 (`AGY_CLI_DISABLE_AUTO_UPDATE=true`). Для режима Cowork в Claude Desktop добавлены `qemu` и `OVMF`.
 
+### Ядро CachyOS
+
+Основной образ (`latest`) собирается с ядром **kernel-cachyos** из официального порта CachyOS для
+Fedora (Copr `bieszczaders/kernel-cachyos`): планировщик BORE, встроенный NTSync, HDR-патчи для AMD,
+sched-ext, BBRv3. Скрипт — [build_files/kernel.sh](build_files/kernel.sh).
+
+Условия: процессор с **x86-64-v3** (проверка: `/lib64/ld-linux-x86-64.so.2 --help | grep supported`)
+и **выключенный Secure Boot** — ядро не подписано. SELinux-переключатель
+`domain_kernel_load_modules`, который требует этот порт, включается сервисом
+`harbor-cachyos-selinux.service` при первой загрузке.
+
+Рядом собирается запасной образ с обычным ядром Fedora — всё остальное в нём то же самое:
+
+| Тег | Ядро |
+|---|---|
+| `latest`, `45`, `45-ГГГГММДД` | CachyOS |
+| `fedora-kernel`, `45-fedora-kernel`, `45-fedora-kernel-ГГГГММДД` | Fedora |
+
+Переключиться на ядро Fedora и обратно:
+
+```bash
+sudo bootc switch ghcr.io/<логин>/cosmic-harbor:fedora-kernel
+sudo bootc switch ghcr.io/<логин>/cosmic-harbor:latest
+```
+
 ### Твики из Bazzite
 
 Лежат в [build_files/system/](build_files/system/) и копируются в образ как есть:

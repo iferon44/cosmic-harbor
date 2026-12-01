@@ -1,0 +1,15 @@
+[Unit]
+Description=Allow kernel module loading for kernel-cachyos (SELinux boolean)
+DefaultDependencies=no
+After=local-fs.target
+Before=systemd-modules-load.service systemd-udevd.service sysinit.target
+ConditionSecurity=selinux
+
+[Service]
+Type=oneshot
+# -P сохраняет значение; повторно перестраивать политику не нужно
+ExecStart=/bin/sh -c 'getsebool domain_kernel_load_modules | grep -q " on$" || setsebool -P domain_kernel_load_modules on'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target
