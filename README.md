@@ -10,7 +10,7 @@
 - **Игровые инструменты**: `gamescope`, `gamemode`, `mangohud`, `vkBasalt` (+ 32-битные версии)
 - **Кодеки**: полный `ffmpeg`, аппаратное декодирование H.264/HEVC на AMD (`mesa-va-drivers-freeworld`)
 
-### Claude и Antigravity
+### Claude, Antigravity и Chrome
 
 Ставятся скриптом [build_files/apps.sh](build_files/apps.sh), всегда последняя версия на момент сборки:
 
@@ -20,10 +20,13 @@
 | Claude Desktop | `claude-desktop` | официальный apt-репозиторий Anthropic (`.deb` распаковывается в `/usr/lib/claude-desktop`) | подпись `InRelease` → SHA256 списка пакетов → SHA256 `.deb` |
 | Antigravity 2.x | `antigravity` | официальная лента релизов Google, архив в `/usr/lib/antigravity` | только HTTPS — Google не публикует контрольных сумм |
 | Antigravity CLI | `agy` | официальный манифест Google | SHA-512 из манифеста |
+| Google Chrome — **браузер по умолчанию** | `google-chrome` | официальный RPM-репозиторий Google | подпись RPM, отпечаток ключа `EB4C 1BFD … D38B 4796` |
 
 Сами приложения внутри образа не обновляются (`/usr` только для чтения) — свежие версии
 приходят со следующей ежедневной сборкой. Самообновление `agy` выключено
-(`AGY_CLI_DISABLE_AUTO_UPDATE=true`). Для режима Cowork в Claude Desktop добавлены `qemu` и `OVMF`.
+(`AGY_CLI_DISABLE_AUTO_UPDATE=true`). Chrome перенесён из `/opt` в `/usr/lib/google`
+(на Atomic `/opt` не обновляется с образом), назначен браузером по умолчанию и заменяет
+Firefox в доке COSMIC. Firefox остаётся установленным. Для режима Cowork в Claude Desktop добавлены `qemu` и `OVMF`.
 
 ### Ядро CachyOS
 

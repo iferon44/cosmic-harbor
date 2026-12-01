@@ -137,6 +137,58 @@ tar -xzf "$WORK/agy.tar.gz" -C "$WORK" antigravity
 install -Dm755 "$WORK/antigravity" /usr/bin/agy
 echo "agy ${AGY_VER}"
 
+# ============================================================================
+# Google Chrome — официальный RPM-репозиторий Google, браузер по умолчанию
+# Chrome ставится в /opt, а на Atomic /opt = /var/opt и с образом не обновляется,
+# поэтому переносим его в /usr/lib/google и ставим ссылку через tmpfiles.d.
+# ============================================================================
+GOOGLE_FPR="EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
+curl -fsSL -o "$WORK/google.pub" https://dl.google.com/linux/linux_signing_key.pub
+gpg --show-keys --with-colons "$WORK/google.pub" | grep -q "^fpr:::::::::${GOOGLE_FPR}:" \
+  || { echo "Ключ Google не совпал с ожидаемым отпечатком"; exit 1; }
+rpm --import "$WORK/google.pub"
+cat > /etc/yum.repos.d/_google-chrome.repo <<EOF
+[google-chrome]
+name=Google Chrome
+baseurl=https://dl.google.com/linux/chrome/rpm/stable/x86_64
+enabled=1
+gpgcheck=1
+gpgkey=file://$WORK/google.pub
+EOF
+mkdir -p /var/opt
+dnf -y install google-chrome-stable
+rm -f /etc/yum.repos.d/_google-chrome.repo /etc/yum.repos.d/google-chrome.repo
+mv /var/opt/google /usr/lib/google
+echo 'L /var/opt/google - - - - /usr/lib/google' > /usr/lib/tmpfiles.d/google-chrome.conf
+test -x /usr/lib/google/chrome/chrome
+
+# Браузер по умолчанию для всех новых пользователей
+python3 - <<'EOF'
+import configparser, os
+TYPES = ["text/html", "application/xhtml+xml", "x-scheme-handler/http",
+         "x-scheme-handler/https", "x-scheme-handler/about", "x-scheme-handler/unknown"]
+files = [f for f in ("/usr/share/applications/cosmic-mimeapps.list",
+                     "/usr/share/applications/mimeapps.list") if os.path.exists(f)]
+files = files or ["/usr/share/applications/cosmic-mimeapps.list"]
+for f in files:
+    c = configparser.ConfigParser(interpolation=None, delimiters=("=",))
+    c.optionxform = str
+    c.read(f)
+    if not c.has_section("Default Applications"):
+        c.add_section("Default Applications")
+    for t in TYPES:
+        c.set("Default Applications", t, "google-chrome.desktop;")
+    with open(f, "w") as fh:
+        c.write(fh, space_around_delimiters=False)
+    print("default browser ->", f)
+EOF
+
+# Chrome вместо Firefox в доке COSMIC (если Firefox там есть)
+for fav in /usr/share/cosmic/com.system76.CosmicAppList/v1/favorites; do
+  [ -f "$fav" ] && sed -i -E 's/"(org\.mozilla\.)?firefox"/"google-chrome"/' "$fav" && cat "$fav" || true
+done
+echo "Google Chrome $(rpm -q --qf '%{VERSION}' google-chrome-stable)"
+
 # Обновляем кэши
 update-mime-database /usr/share/mime
 gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
